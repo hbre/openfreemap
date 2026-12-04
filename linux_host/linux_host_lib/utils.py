@@ -18,6 +18,39 @@ def assert_linux():
         sys.exit('  needs to be run on Linux')
 
 
+NGINX_PID_FILE = Path('/var/run/nginx.pid')  # as set in nginx.conf
+
+
+def start_nginx() -> None:
+    """Start nginx if it is not running. Uses systemd when the host has it."""
+    if _has_systemd():
+        subprocess.run(['systemctl', 'start', 'nginx'], check=True)
+        return
+    # Without systemd (e.g. in a container) nginx runs as its own daemon.
+    if not _nginx_running():
+        subprocess.run(['nginx'], check=True)
+
+
+def reload_nginx() -> None:
+    if _has_systemd():
+        subprocess.run(['systemctl', 'reload', 'nginx'], check=True)
+    else:
+        subprocess.run(['nginx', '-s', 'reload'], check=True)
+
+
+def _nginx_running() -> bool:
+    # A stale PID file can name a process that is not nginx, so check its name too.
+    try:
+        pid = int(NGINX_PID_FILE.read_text().strip())
+        return Path(f'/proc/{pid}/comm').read_text().strip() == 'nginx'
+    except (OSError, ValueError):
+        return False
+
+
+def _has_systemd() -> bool:
+    return Path('/run/systemd/system').is_dir()
+
+
 def get_remote_file_size(url: str) -> int:
     r = requests.head(url, timeout=30)
     r.raise_for_status()

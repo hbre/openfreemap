@@ -4,6 +4,7 @@ from typing import Any
 
 from linux_host.linux_host_lib.linux_host_config import get_linux_host_config
 from linux_host.linux_host_lib.metadata_to_tilejson import write_tilejson
+from linux_host.linux_host_lib.utils import reload_nginx
 
 
 HTTP_REDIRECT_SERVER = """server {
@@ -70,7 +71,7 @@ def write_nginx_config_if_changed(
     # GC (which runs after this) never removes versions the loaded config uses.
     if reload_pending.exists():
         subprocess.run(['nginx', '-t'], check=True)
-        subprocess.run(['systemctl', 'reload', 'nginx'], check=True)
+        reload_nginx()
         reload_pending.unlink()
 
 
@@ -100,9 +101,14 @@ def create_nginx_conf(
     template = (get_linux_host_config().nginx_templates_dir / 'common.conf').read_text()
 
     template = template.replace('__DYNAMIC_BLOCKS__', dynamic_block_text)
+    # cert type none: TLS ends at a reverse proxy in front, nginx serves plain HTTP.
+    tls = domain_data['cert']['type'] != 'none'
+    template = template.replace('    __LISTEN_DIRECTIVES__', listen_directives(tls))
     template = template.replace('__ACME_ISSUER__', acme_issuer(domain_data))
-    template = template.replace('__HTTP_REDIRECT_SERVER__', HTTP_REDIRECT_SERVER)
-    template = template.replace('__SSL_INTERMEDIATE_CONFIG__', SSL_INTERMEDIATE_CONFIG)
+    template = template.replace('__HTTP_REDIRECT_SERVER__', HTTP_REDIRECT_SERVER if tls else '')
+    template = template.replace(
+        '__SSL_INTERMEDIATE_CONFIG__', SSL_INTERMEDIATE_CONFIG if tls else ''
+    )
     template = template.replace('__NOINDEX_HEADERS__', NOINDEX_HEADERS)
     template = template.replace('__PUBLIC_HEADERS__', PUBLIC_HEADERS)
     template = template.replace('__STYLES_BACKUP_SUB_FILTER__', styles_backup_sub_filter())
@@ -115,6 +121,16 @@ def create_nginx_conf(
 
     print(f'  nginx config generated: {domain_data["domain"]} {domain_data["slug"]}')
     return template
+
+
+def listen_directives(tls: bool) -> str:
+    if not tls:
+        return """    listen 80;
+    listen [::]:80;"""
+
+    return """    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;"""
 
 
 def acme_issuer(domain_data: dict[str, Any]) -> str:
@@ -138,6 +154,9 @@ def ssl_certificate_directives(domain_data: dict[str, Any]) -> str:
     if cert_type == 'dummy':
         return """    ssl_certificate /etc/nginx/ssl/self_signed.cert;
     ssl_certificate_key /etc/nginx/ssl/self_signed.key;"""
+
+    if cert_type == 'none':
+        return ''
 
     if cert_type == 'letsencrypt':
         return f"""    acme_certificate ofm_{domain_data['slug']} {domain_data['domain']} key=ecdsa:256;

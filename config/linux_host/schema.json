@@ -120,11 +120,21 @@
       },
       "required": ["type"]
     },
+    "cert-none": {
+      "type": "object",
+      "description": "No TLS in nginx: serve plain HTTP on port 80 for a TLS-terminating reverse proxy in front, e.g. in the Docker setup. The proxy must pass the Host header through.",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "none" }
+      },
+      "required": ["type"]
+    },
     "cert": {
       "oneOf": [
         { "$ref": "#/definitions/cert-upload" },
         { "$ref": "#/definitions/cert-letsencrypt" },
-        { "$ref": "#/definitions/cert-dummy" }
+        { "$ref": "#/definitions/cert-dummy" },
+        { "$ref": "#/definitions/cert-none" }
       ]
     },
     "domain": {

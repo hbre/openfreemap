@@ -9,7 +9,7 @@ from linux_host.linux_host_lib.lock import host_lock
 from linux_host.linux_host_lib.mount import reconcile_mounts
 from linux_host.linux_host_lib.nginx_config_gen import write_nginx_config_if_changed
 from linux_host.linux_host_lib.telegram_alerts import send_telegram
-from linux_host.linux_host_lib.utils import assert_linux, assert_sudo
+from linux_host.linux_host_lib.utils import assert_linux, assert_sudo, start_nginx
 from linux_host.linux_host_lib.versions import (
     get_remote_deployed_versions,
     write_version_files,
@@ -31,7 +31,7 @@ def full_sync() -> None:
         for image in config.versions_dir.glob('*/*/tiles.btrfs'):
             local_versions.setdefault(image.parent.parent.name, set()).add(image.parent.name)
         reconcile_mounts(local_versions)
-        subprocess.run(['systemctl', 'start', 'nginx'], check=True)
+        start_nginx()
 
         # auto_update false: no network access after the first successful sync.
         # Deploy wipes state/, so a redeploy syncs once more.

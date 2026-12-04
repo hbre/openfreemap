@@ -21,6 +21,10 @@
 
       // Alternative for local testing only:
       // "cert": { "type": "dummy" }
+
+      // Behind a TLS-terminating reverse proxy (e.g. the Docker setup): nginx serves
+      // plain HTTP on port 80. See docs/docker.md.
+      // "cert": { "type": "none" }
     },
   ],
 
