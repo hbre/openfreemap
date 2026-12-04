@@ -8,7 +8,7 @@ When self-hosting, there are two modules you can set up on a server (see details
 
 - **tilegen**
 
-There is a 99.9% chance you only need **linux_host**. tilegen is slow, needs a huge machine and is totally pointless, since we upload the processed files every week.
+There is a 99.9% chance you only need **linux_host**. linux_host also runs as a Docker container behind your own reverse proxy, see [Docker docs](docker.md). tilegen is slow, needs a huge machine and is totally pointless, since we upload the processed files every week.
 
 ### System requirements
 

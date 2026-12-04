@@ -64,6 +64,8 @@ The only way this project can possibly work is to be super focused about what it
 
 See [self hosting docs](docs/self_hosting.md). For servers without direct internet access, behind an outbound proxy or internal mirrors, see [restricted network docs](docs/restricted_network.md).
 
+To run linux_host as a container behind your own reverse proxy, see [Docker docs](docs/docker.md).
+
 ## What is the tech stack?
 
 There is no tile server running; only Btrfs partition images with 300 million hard-linked files. This was my idea; I haven't read about anyone else doing this in production, but it works really well.
