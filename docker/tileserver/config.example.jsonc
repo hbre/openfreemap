@@ -1,0 +1,20 @@
+// linux_host config for the Docker setup. Copy it to config/linux_host/docker.jsonc,
+// which compose.yaml mounts. All keys are described in config/linux_host/config.sample.jsonc.
+{
+  "domains": [
+    {
+      // The public domain. TileJSON and styles use https://<domain>.
+      "domain": "tiles.example.com",
+      // TLS ends at your reverse proxy; nginx in the container serves plain HTTP on port 80.
+      "cert": { "type": "none" },
+    },
+  ],
+
+  // Required by the schema, not used in the container.
+  "hosts": ["docker"],
+
+  "auto_update": true,
+
+  // Use ["monaco"] for a first test (planet is a ~162 GB download).
+  "areas": ["monaco"],
+}

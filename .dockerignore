@@ -1,0 +1,21 @@
+# Build context for docker/tileserver/Dockerfile (repo root).
+**/.DS_Store
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/node_modules
+.git
+.github
+.idea
+.venv
+_not_used
+docs
+website
+# Machine-specific configs, certs and secrets; the samples and schemas stay.
+config/**/*.jsonc
+!config/**/config.sample.jsonc
+config/**/certs
+config/**/*.cert
+config/**/*.key
+config/**/rclone.conf
+tests

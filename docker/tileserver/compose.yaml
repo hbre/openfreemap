@@ -1,0 +1,34 @@
+# OpenFreeMap linux_host behind your own TLS-terminating reverse proxy.
+# See docs/docker.md. Run from this directory:
+#   docker compose up -d --build
+services:
+  linux_host:
+    build:
+      context: ../..
+      dockerfile: docker/tileserver/Dockerfile
+      # In a restricted network: pass the proxy and mirrors, e.g.
+      # args:
+      #   HTTP_PROXY: http://proxy.example.internal:3128
+      #   HTTPS_PROXY: http://proxy.example.internal:3128
+      #   NO_PROXY: localhost,127.0.0.1,.example.internal
+      #   NGINX_KEY_URL: https://mirror.example.internal/nginx/nginx_signing.key
+      #   NGINX_REPO_URL: https://mirror.example.internal/nginx/mainline/debian
+      #   UV_DEFAULT_INDEX: https://mirror.example.internal/pypi/simple
+    image: openfreemap-tileserver
+    # Needed to loop-mount the btrfs tile images.
+    privileged: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "8080:80"
+    volumes:
+      # Images, assets and TileJSON: 200 GB for planet, 400 GB with auto_update.
+      - ofm_data:/data/ofm/linux_host
+      - ../../config/linux_host/docker.jsonc:/data/ofm/config/linux_host/config.jsonc:ro
+    # environment:
+    #   HTTP_PROXY: http://proxy.example.internal:3128
+    #   HTTPS_PROXY: http://proxy.example.internal:3128
+    #   NO_PROXY: localhost,127.0.0.1,.example.internal
+
+volumes:
+  ofm_data:
