@@ -1,6 +1,8 @@
 # Builds the tile server image (docker/tileserver) and pushes it to GitHub Container Registry as
 # ghcr.io/<owner>/openfreemap-tileserver. Pull requests from other repos only build; pull requests
 # within this repo are skipped, because the push of their branch already builds.
+# Optional: with the repo variable DOCKERHUB_IMAGE (e.g. user/openfreemap-tileserver) and the
+# secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN, the merge job also pushes the same tags to Docker Hub.
 name: Docker tileserver
 
 on:
@@ -130,13 +132,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Log in to Docker Hub
+        if: vars.DOCKERHUB_IMAGE != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       # main -> :main and :latest, other branches -> :<branch>, tag v1.2.3 -> :1.2.3,
       # every build -> :sha-<short>. :latest follows main, not the newest version tag.
       - name: Image tags
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.IMAGE }}
+          # An empty DOCKERHUB_IMAGE leaves only GHCR.
+          images: |
+            ${{ env.IMAGE }}
+            ${{ vars.DOCKERHUB_IMAGE }}
           flavor: latest=false
           tags: |
             type=ref,event=branch
