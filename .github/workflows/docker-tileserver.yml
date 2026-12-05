@@ -1,5 +1,6 @@
 # Builds the tile server image (docker/tileserver) and pushes it to GitHub Container Registry as
-# ghcr.io/<owner>/openfreemap-tileserver. Pull requests only build.
+# ghcr.io/<owner>/openfreemap-tileserver. Pull requests from other repos only build; pull requests
+# within this repo are skipped, because the push of their branch already builds.
 name: Docker tileserver
 
 on:
@@ -31,6 +32,9 @@ jobs:
   # Each platform builds natively on its own runner and pushes by digest only.
   # The merge job puts both digests under the tags.
   build:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       matrix:
         include:
