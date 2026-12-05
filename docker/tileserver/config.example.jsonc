@@ -5,7 +5,8 @@
     {
       // The public domain. TileJSON and styles use https://<domain>.
       "domain": "tiles.example.com",
-      // TLS ends at your reverse proxy; nginx in the container serves plain HTTP on port 80.
+      // none: TLS ends at your reverse proxy, nginx serves plain HTTP on port 80.
+      // For TLS in the container use letsencrypt, upload or dummy, see docs/docker.md.
       "cert": { "type": "none" },
     },
   ],

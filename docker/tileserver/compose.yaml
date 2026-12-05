@@ -1,5 +1,5 @@
-# OpenFreeMap linux_host behind your own TLS-terminating reverse proxy.
-# See docs/docker.md. Run from this directory, with the published image:
+# OpenFreeMap linux_host behind your own TLS-terminating reverse proxy, or with TLS
+# in the container (see the comments below). See docs/docker.md. Run from this directory, with the published image:
 #   docker compose pull && docker compose up -d
 # or with a local build:
 #   docker compose up -d --build
@@ -25,10 +25,19 @@ services:
     # host, publish it on an interface only that proxy can reach.
     ports:
       - '127.0.0.1:8080:80'
+    # TLS in the container (cert type letsencrypt, upload or dummy): publish 80 and 443
+    # instead. Let's Encrypt must reach port 80 for the HTTP-01 challenge.
+    # ports:
+    #   - '80:80'
+    #   - '443:443'
     volumes:
       # Images, assets and TileJSON: 200 GB for planet, 400 GB with auto_update.
       - ofm_data:/data/ofm/linux_host
       - ../../config/linux_host/docker.jsonc:/data/ofm/config/linux_host/config.jsonc:ro
+      # letsencrypt: keep the account and certificates across containers.
+      # - ofm_acme:/data/nginx/acme
+      # upload: the cert and key, at the cert_path relative to the config.
+      # - ../../config/linux_host/certs:/data/ofm/config/linux_host/certs:ro
     # environment:
     #   HTTP_PROXY: http://proxy.example.internal:3128
     #   HTTPS_PROXY: http://proxy.example.internal:3128
@@ -36,3 +45,4 @@ services:
 
 volumes:
   ofm_data:
+  # ofm_acme:

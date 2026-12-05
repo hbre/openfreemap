@@ -2,7 +2,7 @@
 
 Use this to run linux_host as a container instead of deploying it to a server over SSH. The container runs the same sync as a deployed server: it downloads the tile images, mounts them, writes the nginx config and serves the tiles, TileJSON, styles, fonts and sprites with nginx.
 
-The container serves **plain HTTP on port 80**. TLS ends at a reverse proxy in front of it, for example Traefik, Caddy, nginx or a corporate proxy. Certificates and ACME are the proxy's job.
+By default the container serves **plain HTTP on port 80**, and TLS ends at a reverse proxy in front of it, for example Traefik, Caddy, nginx or a corporate proxy. If you have no proxy, nginx in the container can serve TLS on port 443 itself, see [TLS in the container](#tls-in-the-container).
 
 ## Requirements
 
@@ -19,7 +19,7 @@ cp docker/tileserver/config.example.jsonc config/linux_host/docker.jsonc
 Edit `config/linux_host/docker.jsonc`:
 
 - `domain`: the public domain the reverse proxy serves. TileJSON and styles point to `https://<domain>`.
-- `cert`: keep `{ "type": "none" }`. nginx then listens on port 80 only, without TLS and without the HTTPS redirect. The container refuses to start with any other cert type: port 443 is not published and ACME state is not kept.
+- `cert`: `{ "type": "none" }` for a reverse proxy in front. nginx then listens on port 80 only, without TLS and without the HTTPS redirect. For TLS in the container, see [TLS in the container](#tls-in-the-container).
 - `hosts`: required by the schema, not used. Keep `["docker"]`.
 - `areas`: start with `["monaco"]`, then switch to `["planet", "monaco"]`.
 
@@ -77,6 +77,16 @@ tiles.example.com {
 }
 ```
 
+## TLS in the container
+
+Without a reverse proxy, nginx serves the tiles on port 443 itself, with the same cert types as a deployed server. Port 80 then redirects to HTTPS. In `compose.yaml`, replace the `127.0.0.1:8080:80` port with the commented `80:80` and `443:443`.
+
+- **`letsencrypt`**: nginx requests and renews the certificate with its ACME module. Let's Encrypt must reach the container on port 80 of the public domain. Add the commented `ofm_acme` volume for `/data/nginx/acme`: without it, every new container, for example after `docker compose pull`, requests new certificates and soon hits Let's Encrypt's rate limits. The container warns at start if the volume is missing.
+- **`upload`**: your own certificate, for example a Cloudflare Origin Certificate. `cert_path` is relative to the config file, as in the deploy. With `"cert_path": "certs/tiles.cert"`, put `tiles.cert` and `tiles.key` in `config/linux_host/certs/` and add the commented `certs` mount. The container copies them into place at start, so a new certificate needs a restart.
+- **`dummy`**: a self-signed certificate, generated at the first start of each container. Useful for a test, or for a proxy that connects over HTTPS without checking the certificate.
+
+Each domain can use its own cert type. A `none` domain listens on port 80 only, next to the TLS domains.
+
 ## Restricted network
 
 Pass the proxy at build time and at runtime, in `compose.yaml`:
@@ -89,7 +99,7 @@ The image contains Python and all packages. At runtime the container only downlo
 
 ## How it works
 
-- `entrypoint.sh` runs under `tini`. It validates the config, cleans up as a deploy would, then runs `linux_host.py sync` in a loop.
+- `entrypoint.sh` runs under `tini`. It validates the config, prepares the certificates (`prepare_config.py`), cleans up as a deploy would, then runs `linux_host.py sync` in a loop.
 - Without systemd, the sync starts nginx with `nginx` and reloads it with `nginx -s reload`.
 - The container's `/dev` holds only the loop device nodes that existed at start. The entrypoint creates `/dev/loop0` to `/dev/loop255`, so `mount -o loop` finds the device the kernel hands out.
 - On stop, the entrypoint ends the sync, stops nginx and unmounts the images.
@@ -97,11 +107,13 @@ The image contains Python and all packages. At runtime the container only downlo
 
 ## Failure patterns
 
-| Symptom                                   | Cause and fix                                                                                                         |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `failed to setup loop device`             | The container is not privileged, or the Podman machine is rootless. Run it privileged on a rootful engine.            |
-| `unknown filesystem type 'btrfs'`         | The host kernel lacks btrfs. Load the `btrfs` module on the host.                                                     |
-| `curl: (52) Empty reply from server`      | The request's Host header is not the configured domain. Pass it through at the proxy.                                 |
-| `linux_host config not found`             | The config is not mounted at `/data/ofm/config/linux_host/config.jsonc`.                                              |
-| `Configuration validation failed`         | The config does not match the schema. The message names the key.                                                      |
-| `cert type must be none in the container` | A domain uses `letsencrypt`, `upload` or `dummy`. Set `"cert": { "type": "none" }`; TLS belongs to the reverse proxy. |
+| Symptom                                       | Cause and fix                                                                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `failed to setup loop device`                 | The container is not privileged, or the Podman machine is rootless. Run it privileged on a rootful engine.                |
+| `unknown filesystem type 'btrfs'`             | The host kernel lacks btrfs. Load the `btrfs` module on the host.                                                         |
+| `curl: (52) Empty reply from server`          | The request's Host header is not the configured domain. Pass it through at the proxy.                                     |
+| `linux_host config not found`                 | The config is not mounted at `/data/ofm/config/linux_host/config.jsonc`.                                                  |
+| `Configuration validation failed`             | The config does not match the schema. The message names the key.                                                          |
+| `Certificate or key for … not found`          | The `upload` files are not mounted at the `cert_path` next to the config. Add the `certs` mount.                          |
+| Let's Encrypt fails, `acme` errors in the log | The domain does not point at this host, or port 80 is not reachable from the internet.                                    |
+| `too many certificates already issued`        | The container was recreated without the `ofm_acme` volume too often. Add the volume and wait for the rate limit to reset. |

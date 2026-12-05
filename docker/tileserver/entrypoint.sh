@@ -16,22 +16,39 @@ if [ ! -f "$config" ]; then
   exit 1
 fi
 
-# Validates the config against the schema and lists the configured areas. TLS ends at
-# the reverse proxy: port 443 is not published and ACME state is not kept, so every
-# domain must use cert type none.
-areas=$(.venv/bin/python -c '
-import sys
-from linux_host.linux_host_lib.linux_host_config import get_linux_host_config
-config = get_linux_host_config()
-tls_domains = [d["domain"] for d in config.domains if d["cert"]["type"] != "none"]
-if tls_domains:
-    sys.exit(
-        "cert type must be none in the container, TLS ends at the reverse proxy: "
-        + ", ".join(tls_domains) + ". See docs/docker.md."
-    )
-print(" ".join(config.areas))
-')
+# Validates the config, lists the configured areas and the cert types, and copies
+# uploaded certificates into place. Every cert type works: none for plain HTTP behind
+# a reverse proxy, the others for TLS on port 443 in the container.
+prepared=$(.venv/bin/python docker/tileserver/prepare_config.py)
+areas=$(sed -n 1p <<< "$prepared")
+cert_types=$(sed -n 2p <<< "$prepared")
 echo "areas: $areas"
+echo "cert types: $cert_types"
+
+case " $cert_types " in
+  *" dummy "*)
+    # Generated per container, so no image ships a shared private key.
+    if [ ! -f /etc/nginx/ssl/self_signed.cert ]; then
+      install -d /etc/nginx/ssl
+      openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
+        -keyout /etc/nginx/ssl/self_signed.key -out /etc/nginx/ssl/self_signed.cert \
+        -subj '/C=US/ST=Dummy/L=Dummy/O=Dummy/CN=example.com' 2>/dev/null
+    fi
+    ;;
+esac
+
+case " $cert_types " in
+  *" letsencrypt "*)
+    # nginx-acme writes its key files 0666, so the directory modes protect them.
+    chown -R nginx:nginx /data/nginx/acme
+    find /data/nginx/acme -type d -exec chmod 700 {} +
+    find /data/nginx/acme -type f -exec chmod 600 {} +
+    if ! mountpoint -q /data/nginx/acme; then
+      echo 'warning: /data/nginx/acme is not a volume. Every new container requests new' >&2
+      echo "certificates and soon hits Let's Encrypt rate limits. See docs/docker.md." >&2
+    fi
+    ;;
+esac
 
 # The container's /dev only holds the loop nodes that existed at start, while
 # `mount -o loop` may get a new device from /dev/loop-control. Create the nodes up

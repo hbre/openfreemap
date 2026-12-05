@@ -1,5 +1,6 @@
-# OpenFreeMap linux_host as a container: the sync loop and nginx serving plain HTTP
-# on port 80. TLS ends at a reverse proxy in front. See docs/docker.md.
+# OpenFreeMap linux_host as a container: the sync loop and nginx. By default nginx serves
+# plain HTTP on port 80 behind a reverse proxy; with a TLS cert type it serves port 443
+# itself. See docs/docker.md.
 #
 # Build from the repo root:
 #   docker build -f docker/tileserver/Dockerfile -t openfreemap-tileserver .
@@ -21,7 +22,7 @@ ARG UV_DEFAULT_INDEX=
 # Debian trixie ships Python 3.13, so uv never downloads an interpreter.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        aria2 btrfs-progs ca-certificates curl mount python3 tini util-linux \
+        aria2 btrfs-progs ca-certificates curl mount openssl python3 tini util-linux \
     && install -d /etc/apt/keyrings \
     && curl -fsSL "$NGINX_KEY_URL" -o /etc/apt/keyrings/nginx.asc \
     && . /etc/os-release \
@@ -60,7 +61,8 @@ RUN install -d /data/nginx/config /data/nginx/sites /data/nginx/logs /data/nginx
 
 # Mount the config read-only at /data/ofm/config/linux_host/config.jsonc.
 VOLUME /data/ofm/linux_host
-EXPOSE 80
+# 443 only with a TLS cert type. Port 80 also answers Let's Encrypt's HTTP-01 challenge.
+EXPOSE 80 443
 STOPSIGNAL SIGTERM
 
 COPY docker/tileserver/entrypoint.sh /usr/local/bin/ofm-entrypoint
