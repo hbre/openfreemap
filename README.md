@@ -1,3 +1,12 @@
+> [!NOTE]
+> **This fork maintains the unofficial community Docker image of the OpenFreeMap tile server.**
+>
+> ```bash
+> docker pull ghcr.io/hbre/openfreemap-tileserver:latest
+> ```
+>
+> Built for `linux/amd64` and `linux/arm64` from this repo's `main`, rebuilt weekly for base image updates. Setup: [Docker docs](docs/docker.md). Issues with the image belong here; everything else about OpenFreeMap belongs to [upstream](https://github.com/hyperknot/openfreemap). The rest of this README is upstream's.
+
 <a href="https://openfreemap.org/"><img src="https://openfreemap.org/logo.jpg" alt="logo" height="200" class="logo" /></a>
 
 # OpenFreeMap
