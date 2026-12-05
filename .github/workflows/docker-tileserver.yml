@@ -19,6 +19,10 @@ on:
       - shared_lib/**
   pull_request:
     paths: *paths
+  # Weekly rebuild of the default branch, so Debian and nginx updates reach the image
+  # even without a commit.
+  schedule:
+    - cron: '23 4 * * 1'
   workflow_dispatch:
 
 concurrency:
@@ -80,6 +84,10 @@ jobs:
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
+          # Always check for a newer base image. The weekly build skips the layer cache,
+          # or apt-get would keep the cached packages.
+          pull: true
+          no-cache: ${{ github.event_name == 'schedule' }}
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,scope=${{ matrix.arch }},mode=max
 

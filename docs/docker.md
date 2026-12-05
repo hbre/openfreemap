@@ -27,7 +27,7 @@ All other keys work as in [config.sample.jsonc](../config/linux_host/config.samp
 
 ## Run
 
-With the published image `ghcr.io/hbre/openfreemap-tileserver:latest`, built for `linux/amd64` and `linux/arm64`, so it also runs natively on Apple silicon. `:latest` follows the fork's `main`; `:sha-<commit>` pins one build.
+With the published image `ghcr.io/hbre/openfreemap-tileserver:latest`, built for `linux/amd64` and `linux/arm64`, so it also runs natively on Apple silicon. `:latest` follows the fork's `main` and is rebuilt every Monday for Debian and nginx updates; `:sha-<commit>` pins one build.
 
 ```bash
 cd docker/tileserver
