@@ -27,10 +27,19 @@ All other keys work as in [config.sample.jsonc](../config/linux_host/config.samp
 
 ## Run
 
+With the published image `ghcr.io/hbre/openfreemap-tileserver:main`:
+
 ```bash
 cd docker/tileserver
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 docker compose logs -f
+```
+
+Or build the image locally from this checkout instead of pulling it:
+
+```bash
+docker compose up -d --build
 ```
 
 The first sync starts right away and repeats every minute (`OFM_SYNC_INTERVAL` changes the pause in seconds). Check it, with the Host header the proxy will send:
@@ -46,7 +55,7 @@ Each container start does what a deploy does: it removes the sync state and gene
 
 ## Reverse proxy
 
-Point the proxy at port 8080 of the host, or at port 80 of the container in a shared Docker network.
+Point the proxy at port 8080 of the host, or at port 80 of the container in a shared Docker network. `compose.yaml` publishes port 8080 on `127.0.0.1` only, so the plain HTTP port is not reachable past the proxy. For a proxy on another host, publish it on an interface only that proxy can reach.
 
 - **Pass the Host header through.** nginx only answers for the configured domain, and drops connections for any other host without a response.
 - Do not add `Cache-Control`, CORS or compression. nginx already sets them per path, and the tiles are served pre-compressed with `Content-Encoding: gzip`.
