@@ -1,5 +1,6 @@
 # Deletes old untagged versions of the tileserver image in GHCR. Manifests that a tagged image
-# still references are kept, see .github/scripts/ghcr-cleanup.sh.
+# still references are kept, see .github/scripts/ghcr-cleanup.sh. Also deletes old sha-<commit>
+# tags on Docker Hub, if DOCKERHUB_IMAGE is set, see .github/scripts/dockerhub-cleanup.sh.
 name: GHCR cleanup
 
 on:
@@ -34,5 +35,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Delete old untagged versions
+      - name: Delete old untagged GHCR versions
         run: .github/scripts/ghcr-cleanup.sh
+
+      - name: Delete old sha tags on Docker Hub
+        if: vars.DOCKERHUB_IMAGE != ''
+        env:
+          DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: .github/scripts/dockerhub-cleanup.sh
