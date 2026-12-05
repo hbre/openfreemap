@@ -122,14 +122,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # main -> :main, tag v1.2.3 -> :1.2.3 and :latest, every build -> :sha-<short>
+      # main -> :main and :latest, other branches -> :<branch>, tag v1.2.3 -> :1.2.3,
+      # every build -> :sha-<short>. :latest follows main, not the newest version tag.
       - name: Image tags
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE }}
+          flavor: latest=false
           tags: |
             type=ref,event=branch
+            type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
             type=sha
           labels: *labels

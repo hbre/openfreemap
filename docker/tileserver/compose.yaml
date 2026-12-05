@@ -16,7 +16,7 @@ services:
       #   NGINX_KEY_URL: https://mirror.example.internal/nginx/nginx_signing.key
       #   NGINX_REPO_URL: https://mirror.example.internal/nginx/mainline/debian
       #   UV_DEFAULT_INDEX: https://mirror.example.internal/pypi/simple
-    image: ghcr.io/hbre/openfreemap-tileserver:main
+    image: ghcr.io/hbre/openfreemap-tileserver:latest
     # Needed to loop-mount the btrfs tile images.
     privileged: true
     restart: unless-stopped
