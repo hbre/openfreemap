@@ -1,0 +1,47 @@
+# Deletes old untagged versions of the tileserver image in GHCR. Manifests that a tagged image
+# still references are kept, see .github/scripts/ghcr-cleanup.sh. Also deletes old sha-<commit>
+# tags on Docker Hub, if DOCKERHUB_IMAGE is set, see .github/scripts/dockerhub-cleanup.sh.
+name: GHCR cleanup
+
+on:
+  # Tuesday, after the Monday rebuild of the image.
+  schedule:
+    - cron: '17 5 * * 2'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list what would be deleted
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      OWNER: ${{ github.repository_owner }}
+      PACKAGE: openfreemap-tileserver
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Scheduled runs always delete. Manual runs follow the dry_run input.
+      DRY_RUN: ${{ github.event_name == 'schedule' && '0' || (inputs.dry_run && '1' || '0') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Delete old untagged GHCR versions
+        run: .github/scripts/ghcr-cleanup.sh
+
+      - name: Delete old sha tags on Docker Hub
+        if: vars.DOCKERHUB_IMAGE != ''
+        env:
+          DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: .github/scripts/dockerhub-cleanup.sh
