@@ -136,7 +136,7 @@ The first command should show the proxy variables in the sync line. The second s
 
 These need a test on a real server before you rely on them.
 
-- aria2: `all-proxy` and `no-proxy` are documented aria2 options. Whether aria2 reads `/root/.aria2/aria2.conf` by default, and whether it reads proxy variables from the environment, was not confirmed. The sync runs with the proxy variables in its environment, and the config file is written as a second channel.
+- aria2: aria2c does not read the proxy variables from the environment. In a container test, `aria2c` without an explicit proxy failed and `--all-proxy` with the proxy URL worked. `download_file_aria2` therefore passes `--all-proxy` from `HTTPS_PROXY` (or the lowercase variant, or `HTTP_PROXY`) and `--no-proxy` from `NO_PROXY`. Whether aria2 reads `/root/.aria2/aria2.conf` by default was not confirmed.
 - curl and wget: the `curlrc` and `wgetrc` syntax is standard, but neither file has been tested against a live proxy.
 - The Ubuntu archive is not covered by the preflight check. See the failure table.
 

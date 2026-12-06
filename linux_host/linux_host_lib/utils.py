@@ -60,12 +60,27 @@ def get_remote_file_size(url: str) -> int:
     return int(size)
 
 
+def _env_value(*names: str) -> str | None:
+    for name in names:
+        if value := os.environ.get(name):
+            return value
+    return None
+
+
 def download_file_aria2(url: str, local_file: Path) -> None:
     print(f'  downloading {url} into {local_file}')
     local_file.unlink(missing_ok=True)
 
+    # aria2c does not read the proxy variables from the environment, so pass them explicitly.
+    proxy_args = []
+    if proxy := _env_value('HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy'):
+        proxy_args.append(f'--all-proxy={proxy}')
+    if no_proxy := _env_value('NO_PROXY', 'no_proxy'):
+        proxy_args.append(f'--no-proxy={no_proxy}')
+
     args = [
         'aria2c',
+        *proxy_args,
         '--split=8',
         '--max-connection-per-server=8',
         '--file-allocation=none',
