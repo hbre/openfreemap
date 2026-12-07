@@ -1,0 +1,83 @@
+# Opens or updates a pull request that merges hyperknot/openfreemap main into this repo's main,
+# so upstream changes can be reviewed before they land. If the merge conflicts, the job fails
+# and nothing is pushed: resolve it locally by merging upstream/main into main and pushing to
+# the upstream-sync branch yourself, then the open PR picks it up.
+name: Upstream sync
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/hyperknot/openfreemap.git
+  UPSTREAM_BRANCH: main
+  SYNC_BRANCH: upstream-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Merge upstream into sync branch
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream "$UPSTREAM_URL"
+          git fetch upstream "$UPSTREAM_BRANCH"
+
+          if git merge-base --is-ancestor upstream/"$UPSTREAM_BRANCH" origin/main; then
+            echo "Nothing new upstream."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git checkout -B "$SYNC_BRANCH" origin/main
+          if ! git merge --no-edit upstream/"$UPSTREAM_BRANCH"; then
+            echo "::error::Merge of upstream/$UPSTREAM_BRANCH into main conflicts. Resolve it locally and push to $SYNC_BRANCH."
+            git merge --abort
+            exit 1
+          fi
+
+          git push --force-with-lease origin "$SYNC_BRANCH"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update pull request
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          body="Automatically generated. Merges upstream \`$UPSTREAM_URL\` branch \`$UPSTREAM_BRANCH\` into \`main\`.
+
+          Review the commits and diff before merging. Merge with a merge commit (not squash), so the sync history stays visible."
+
+          existing=$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            echo "Pull request already open, branch updated."
+          else
+            gh pr create \
+              --base main \
+              --head "$SYNC_BRANCH" \
+              --title "Sync upstream $UPSTREAM_BRANCH" \
+              --body "$body"
+          fi
