@@ -1,3 +1,5 @@
+# check=skip=SecretsUsedInArgOrEnv
+# NGINX_KEY_URL is a public URL of nginx's signing key, not a secret.
 # OpenFreeMap linux_host as a container: the sync loop and nginx. By default nginx serves
 # plain HTTP on port 80 behind a reverse proxy; with a TLS cert type it serves port 443
 # itself. See docs/docker.md.
