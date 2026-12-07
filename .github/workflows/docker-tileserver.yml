@@ -147,8 +147,9 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # main -> :latest, other branches -> :<branch>, tag v1.2.3 -> :1.2.3,
+      # main -> :latest, other branches -> :<branch>, tag v2026.12.0 -> :2026.12.0 and :2026.12,
       # every build -> :sha-<short>. :latest follows main, not the newest version tag.
+      # Version tags use CalVer in SemVer form: v<year>.<month>.<n>, no leading zeros.
       - name: Image tags
         id: meta
         uses: docker/metadata-action@v6
@@ -162,6 +163,7 @@ jobs:
             type=ref,event=branch,enable=${{ github.ref_name != github.event.repository.default_branch }}
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
             type=sha
           labels: *labels
 
