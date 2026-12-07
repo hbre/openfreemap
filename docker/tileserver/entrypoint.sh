@@ -32,6 +32,10 @@ if [ "$catch_all" = 1 ]; then
   echo 'port 80 answers any Host header (cert none, one domain)'
   export OFM_HTTP_CATCH_ALL=1
   rm -f /data/nginx/sites/default_disable.conf
+else
+  # Restore it on every start: a restart after a config change must not leave port 80
+  # without the 444 drop for unknown hosts.
+  install -m 644 shared_lib/assets/nginx/default_disable.conf /data/nginx/sites/default_disable.conf
 fi
 
 case " $cert_types " in
