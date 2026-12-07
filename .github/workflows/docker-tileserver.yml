@@ -73,15 +73,14 @@ jobs:
             org.opencontainers.image.description=Unofficial community image of the OpenFreeMap tile server (linux_host)
             org.opencontainers.image.licenses=MIT
 
+      # Builds without pushing. The push step below reuses this build cache.
       - name: Build
-        id: build
         uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/tileserver/Dockerfile
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
-          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
           # Always check for a newer base image. The weekly build skips the layer cache,
           # or apt-get would keep the cached packages.
           pull: true
@@ -89,10 +88,23 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,scope=${{ matrix.arch }},mode=max
 
+      - name: Push to GHCR
+        id: push
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/tileserver/Dockerfile
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          pull: true
+          cache-from: type=gha,scope=${{ matrix.arch }}
+
       - name: Export digest
         if: github.event_name != 'pull_request'
         env:
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           mkdir -p "$RUNNER_TEMP/digests"
           touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
@@ -153,12 +165,23 @@ jobs:
             type=sha
           labels: *labels
 
-      - name: Create the multi-platform tags
+      - name: Push tags to GHCR
         working-directory: ${{ runner.temp }}/digests
         run: |
           # shellcheck disable=SC2046
           docker buildx imagetools create \
-            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(jq -cr --arg p "$IMAGE:" '[.tags[] | select(startswith($p)) | "-t " + .] | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf "$IMAGE@sha256:%s " *)
+
+      - name: Push tags to Docker Hub
+        if: vars.DOCKERHUB_IMAGE != ''
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+        run: |
+          # shellcheck disable=SC2046
+          docker buildx imagetools create \
+            $(jq -cr --arg p "$DOCKERHUB_IMAGE:" '[.tags[] | select(startswith($p)) | "-t " + .] | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf "$IMAGE@sha256:%s " *)
 
       - name: Inspect
