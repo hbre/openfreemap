@@ -39,6 +39,26 @@ def test_cert_none_serves_plain_http_only():
     assert '__' not in conf.replace('__TILEJSON_DOMAIN__', '')
 
 
+def test_cert_none_catch_all_answers_any_host(monkeypatch):
+    monkeypatch.setenv('OFM_HTTP_CATCH_ALL', '1')
+    conf = render({'type': 'none'})
+
+    assert 'listen 80 default_server;' in conf
+    assert 'listen [::]:80 default_server;' in conf
+    assert 'server_name _;' in conf
+    assert 'server_name tiles_example_com' not in conf
+    # TileJSON still points at the configured domain
+    assert "sub_filter '__TILEJSON_DOMAIN__' 'tiles.example.com';" in conf
+
+
+def test_catch_all_does_not_apply_to_tls(monkeypatch):
+    monkeypatch.setenv('OFM_HTTP_CATCH_ALL', '1')
+    conf = render({'type': 'dummy'})
+
+    assert 'server_name tiles_example_com tiles.example.com;' in conf
+    assert 'default_server' not in conf
+
+
 def test_tls_cert_keeps_https_server_and_redirect():
     conf = render({'type': 'letsencrypt', 'email': 'admin@example.com'})
 

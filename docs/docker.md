@@ -19,7 +19,7 @@ cp docker/tileserver/config.example.jsonc config/linux_host/docker.jsonc
 Edit `config/linux_host/docker.jsonc`:
 
 - `domain`: the public domain the reverse proxy serves. TileJSON and styles point to `https://<domain>`.
-- `cert`: `{ "type": "none" }` for a reverse proxy in front. nginx then listens on port 80 only, without TLS and without the HTTPS redirect. For TLS in the container, see [TLS in the container](#tls-in-the-container).
+- `cert`: `{ "type": "none" }` for a reverse proxy in front. nginx then listens on port 80 only, without TLS and without the HTTPS redirect. With one domain, nginx answers any Host header on port 80, so the proxy's Host handling does not matter. For TLS in the container, see [TLS in the container](#tls-in-the-container).
 - `hosts`: required by the schema, not used. Keep `["docker"]`.
 - `areas`: start with `["monaco"]`, then switch to `["planet", "monaco"]`.
 
@@ -57,7 +57,7 @@ Each container start does what a deploy does: it removes the sync state and gene
 
 Point the proxy at port 8080 of the host, or at port 80 of the container in a shared Docker network. `compose.yaml` publishes port 8080 on `127.0.0.1` only, so the plain HTTP port is not reachable past the proxy. For a proxy on another host, publish it on an interface only that proxy can reach.
 
-- **Pass the Host header through.** nginx only answers for the configured domain, and drops connections for any other host without a response.
+- **Pass the Host header through.** With `cert: none` on the only domain, nginx answers any Host header. With TLS, or with several domains, nginx only answers for the configured domains and drops connections for any other host without a response.
 - Do not add `Cache-Control`, CORS or compression. nginx already sets them per path, and the tiles are served pre-compressed with `Content-Encoding: gzip`.
 
 A minimal nginx proxy server:
@@ -85,7 +85,7 @@ Without a reverse proxy, nginx serves the tiles on port 443 itself, with the sam
 - **`upload`**: your own certificate, for example a Cloudflare Origin Certificate. `cert_path` is relative to the config file, as in the deploy. With `"cert_path": "certs/tiles.cert"`, put `tiles.cert` and `tiles.key` in `config/linux_host/certs/` and add the commented `certs` mount. The container copies them into place at start, so a new certificate needs a restart.
 - **`dummy`**: a self-signed certificate, generated at the first start of each container. Useful for a test, or for a proxy that connects over HTTPS without checking the certificate.
 
-Each domain can use its own cert type. A `none` domain listens on port 80 only, next to the TLS domains.
+Each domain can use its own cert type. A `none` domain listens on port 80 only, next to the TLS domains. Only a single `none` domain without TLS in the container answers any Host on port 80.
 
 ## Restricted network
 

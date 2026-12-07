@@ -1,3 +1,4 @@
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -103,7 +104,11 @@ def create_nginx_conf(
     template = template.replace('__DYNAMIC_BLOCKS__', dynamic_block_text)
     # cert type none: TLS ends at a reverse proxy in front, nginx serves plain HTTP.
     tls = domain_data['cert']['type'] != 'none'
-    template = template.replace('    __LISTEN_DIRECTIVES__', listen_directives(tls))
+    # Set by the Docker entrypoint for the only domain, cert none: answer any Host on port 80.
+    catch_all = not tls and os.environ.get('OFM_HTTP_CATCH_ALL') == '1'
+    if catch_all:
+        template = template.replace('server_name __DOMAIN_SLUG__ __DOMAIN__;', 'server_name _;')
+    template = template.replace('    __LISTEN_DIRECTIVES__', listen_directives(tls, catch_all))
     template = template.replace('__ACME_ISSUER__', acme_issuer(domain_data))
     template = template.replace('__HTTP_REDIRECT_SERVER__', HTTP_REDIRECT_SERVER if tls else '')
     template = template.replace(
@@ -123,10 +128,11 @@ def create_nginx_conf(
     return template
 
 
-def listen_directives(tls: bool) -> str:
+def listen_directives(tls: bool, catch_all: bool = False) -> str:
     if not tls:
-        return """    listen 80;
-    listen [::]:80;"""
+        default = ' default_server' if catch_all else ''
+        return f"""    listen 80{default};
+    listen [::]:80{default};"""
 
     return """    listen 443 ssl;
     listen [::]:443 ssl;

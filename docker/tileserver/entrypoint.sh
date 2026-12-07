@@ -22,8 +22,17 @@ fi
 prepared=$(.venv/bin/python docker/tileserver/prepare_config.py)
 areas=$(sed -n 1p <<< "$prepared")
 cert_types=$(sed -n 2p <<< "$prepared")
+catch_all=$(sed -n 3p <<< "$prepared")
 echo "areas: $areas"
 echo "cert types: $cert_types"
+
+if [ "$catch_all" = 1 ]; then
+  # Plain HTTP for the only domain: nginx answers any Host on port 80. The shipped
+  # default_disable.conf claims port 80 as default_server too, so it goes.
+  echo 'port 80 answers any Host header (cert none, one domain)'
+  export OFM_HTTP_CATCH_ALL=1
+  rm -f /data/nginx/sites/default_disable.conf
+fi
 
 case " $cert_types " in
   *" dummy "*)

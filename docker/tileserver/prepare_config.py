@@ -1,6 +1,7 @@
 """Container start: validate the config and prepare the certificates, as the deploy does.
 
-Prints two lines for entrypoint.sh: the configured areas and the cert types in use.
+Prints three lines for entrypoint.sh: the configured areas, the cert types in use and
+whether nginx answers any Host on port 80 (1) or only the configured domain (0).
 """
 
 import shutil
@@ -41,8 +42,12 @@ def main() -> None:
         shutil.copyfile(key_file, key_copy)
         key_copy.chmod(0o600)
 
+    # One domain without TLS: nginx answers any Host on port 80, see entrypoint.sh.
+    catch_all = len(config.domains) == 1 and cert_types == {'none'}
+
     print(' '.join(config.areas))
     print(' '.join(sorted(cert_types)))
+    print('1' if catch_all else '0')
 
 
 if __name__ == '__main__':
