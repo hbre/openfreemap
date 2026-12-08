@@ -129,7 +129,7 @@ Every area is also served under `backup_{area}` with the same data, for example 
 
 ### Synchronization and retained versions
 
-A sync keeps the active deployed version available while it downloads and verifies a replacement in full. Verified images live under `versions/`. Each download starts from zero in a disposable `tmp/` directory; downloads are not resumed.
+A sync keeps the active deployed version available while it downloads and verifies a replacement in full. Verified images live under `versions/`. Downloads go to a `tmp/` directory and resume after a network failure or a restart. A file that fails the size or SHA-256 check is deleted and downloaded again.
 
 Sync runs every minute on every host. Each run:
 
@@ -140,7 +140,7 @@ Sync runs every minute on every host. Each run:
 5. Mounts the images, reloads nginx if its config changed and `nginx -t` passes, then removes versions no longer needed.
 6. Downloads the assets.
 
-A Cloudflare failure (request error, invalid content, failed download) ends the run with a `cloudflare: ...; retrying next minute` line, and the next run tries again.
+A Cloudflare failure (request error, invalid content, failed download) ends the run with a `cloudflare: ...; retrying next minute` line, and the next run resumes the partial download.
 
 nginx is disabled at boot; after a reboot, the first sync mounts the images and starts it. If you stop nginx manually, the next sync starts it again; remove `/etc/cron.d/ofm_linux_host` to keep it stopped.
 
@@ -150,7 +150,7 @@ Telegram is optional (`telegram_token`, `telegram_chat_id`, `telegram_topic_id`)
 
 Edit `config/linux_host/self-hosted.jsonc` to set `"areas": ["planet", "monaco"]` and re-run the same `./linux_host/deploy_linux_host.py --config self-hosted [--host HOSTNAME]` as before.
 
-Go for a walk and by the time you come back it should be up and running with the latest planet tiles deployed. Don't worry about `cloudflare: ...; retrying next minute` lines in the meantime; a failed download restarts from zero on the next run.
+Go for a walk and by the time you come back it should be up and running with the latest planet tiles deployed. Don't worry about `cloudflare: ...; retrying next minute` lines in the meantime; the next run resumes the partial download.
 
 If your server doesn't have an SSD, the download can take hours.
 

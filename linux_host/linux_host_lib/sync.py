@@ -45,7 +45,11 @@ def full_sync() -> None:
             # Raises on files.txt failure: without candidates, GC would delete a
             # prefetched one.
             candidates = get_candidates() if config.auto_update else {}
-            shutil.rmtree(config.tmp_dir, ignore_errors=True)
+            # Keep partial downloads of the wanted versions so they resume; drop the rest.
+            _prune_tmp(
+                {(area, version) for area, version in remote_deployed.items() if version != 'local'}
+                | {(area, version) for area, version in candidates.items()}
+            )
 
             for area in config.areas:
                 prepare_version(area, remote_deployed[area])
@@ -79,6 +83,19 @@ def full_sync() -> None:
         except CLOUDFLARE_ERRORS as e:
             # Public endpoint reads are unreliable: no alert, the next run retries.
             print(f'cloudflare: {type(e).__name__}: {e}; retrying next minute')
+
+
+def _prune_tmp(keep: set[tuple[str, str]]) -> None:
+    """Remove tmp/<area>/<version> directories that are not in keep."""
+    tmp_dir = get_linux_host_config().tmp_dir
+    if not tmp_dir.is_dir():
+        return
+    for area_dir in tmp_dir.iterdir():
+        if not area_dir.is_dir():
+            continue
+        for version_dir in area_dir.iterdir():
+            if (area_dir.name, version_dir.name) not in keep:
+                shutil.rmtree(version_dir, ignore_errors=True)
 
 
 def get_candidates() -> dict[str, str]:
