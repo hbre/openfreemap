@@ -46,9 +46,10 @@ ENV UV_PYTHON_DOWNLOADS=never \
 # Same layout as a deployed server: full source in /data/ofm/src, uv project root there.
 WORKDIR /data/ofm/src
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --no-dev --no-install-project
+# The SSH deploy tooling (fabric) is not needed in the container.
+RUN uv sync --no-dev --no-group deploy --no-install-project
 COPY . .
-RUN uv sync --no-dev
+RUN uv sync --no-dev --no-group deploy
 # The scripts' `uv run` must not try to sync or download at runtime.
 ENV UV_NO_SYNC=1
 
