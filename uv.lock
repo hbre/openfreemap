@@ -396,15 +396,18 @@ wheels = [
 name = "openfreemap"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = ["deploy", "dev"]
 dependencies = [
     { name = "click" },
-    { name = "fabric" },
     { name = "json5" },
     { name = "jsonschema" },
     { name = "requests" },
 ]
 
 [package.dev-dependencies]
+deploy = [
+    { name = "fabric" },
+]
 dev = [
     { name = "basedpyright" },
     { name = "nginxfmt" },
@@ -415,13 +418,13 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "click", specifier = ">=8.5.1" },
-    { name = "fabric", specifier = ">=3.2.2" },
     { name = "json5", specifier = ">=0.17.3" },
     { name = "jsonschema", specifier = ">=4.25.1" },
     { name = "requests", specifier = ">=2.32.5" },
 ]
 
 [package.metadata.requires-dev]
+deploy = [{ name = "fabric", specifier = ">=3.2.2" }]
 dev = [
     { name = "basedpyright", specifier = ">=1.40.2" },
     { name = "nginxfmt", specifier = ">=1.0.0" },
