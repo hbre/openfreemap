@@ -140,7 +140,7 @@ Sync runs every minute on every host. Each run:
 5. Mounts the images, reloads nginx if its config changed and `nginx -t` passes, then removes versions no longer needed.
 6. Downloads the assets.
 
-A Cloudflare failure (request error, invalid content, failed download) ends the run with a `cloudflare: ...; retrying next minute` line, and the next run resumes the partial download. Set `download_window` (for example `"01:00-07:00"`, host local time) to start new candidate and asset downloads only inside that window. The deployed version is always downloaded. A download that starts inside the window runs to completion, even if it ends after the window closes.
+A Cloudflare failure (request error, invalid content, failed download) ends the run with a `cloudflare: ...; retrying next minute` line, and the next run resumes the partial download. Set `download_window` (for example `"23:30-03:30"`, which crosses midnight, host local time) to start new candidate and asset downloads only inside that window. The deployed version is always downloaded. A download that starts inside the window runs to completion, even if it ends after the window closes.
 
 nginx is disabled at boot; after a reboot, the first sync mounts the images and starts it. If you stop nginx manually, the next sync starts it again; remove `/etc/cron.d/ofm_linux_host` to keep it stopped.
 

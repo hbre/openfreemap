@@ -37,9 +37,9 @@
   "auto_update": true,
 
   // Optional: host-local time window for starting new candidate and asset downloads,
-  // e.g. "01:00-07:00". Partial downloads resume in the next window. The deployed
+  // e.g. "23:30-03:30", which crosses midnight. Partial downloads resume in the next window. The deployed
   // version is always downloaded. Omit to download at any time.
-  // "download_window": "01:00-07:00",
+  // "download_window": "23:30-03:30",
 
   // Optional: point the hosted styles to /backup_planet instead of /planet, for when
   // ad-block filter lists block /planet. /backup_{area} paths are always served.
