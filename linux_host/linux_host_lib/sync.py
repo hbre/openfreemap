@@ -56,6 +56,11 @@ def full_sync() -> None:
             )
 
             for area in config.areas:
+                if area in config.local_areas:
+                    local_image = config.versions_dir / area / 'local' / 'tiles.btrfs'
+                    if not local_image.is_file():
+                        raise FileNotFoundError(f'local area {area}: missing {local_image}')
+                    continue
                 prepare_version(area, remote_deployed[area])
 
             window_open = is_download_window_open(
@@ -89,10 +94,13 @@ def full_sync() -> None:
             # Loaded nginx configuration must stop referencing data before removal.
             garbage_collect(retained_versions)
 
-            if window_open:
-                download_assets()
-            else:
-                print('  outside download_window: assets wait')
+            # Both must allow it: download_assets switches assets off, download_window
+            # limits when they are downloaded.
+            if config.download_assets:
+                if window_open:
+                    download_assets()
+                else:
+                    print('  outside download_window: assets wait')
         except CLOUDFLARE_ERRORS as e:
             # Public endpoint reads are unreliable: no alert, the next run retries.
             print(f'cloudflare: {type(e).__name__}: {e}; retrying next minute')
@@ -112,7 +120,9 @@ def _prune_tmp(keep: set[tuple[str, str]]) -> None:
 
 
 def get_candidates() -> dict[str, str]:
-    versions = get_versions_by_area(list(get_linux_host_config().areas))
+    config = get_linux_host_config()
+    remote_areas = [area for area in config.areas if area not in config.local_areas]
+    versions = get_versions_by_area(remote_areas)
     return {area: area_versions[-1] for area, area_versions in versions.items()}
 
 

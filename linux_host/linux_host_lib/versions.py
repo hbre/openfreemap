@@ -7,6 +7,11 @@ def get_remote_deployed_versions() -> dict[str, str]:
 
     remote_versions: dict[str, str] = {}
     for area in get_linux_host_config().areas:
+        if area in get_linux_host_config().local_areas:
+            # Placed by hand at versions/<area>/local/, see local_areas in the schema.
+            remote_versions[area] = 'local'
+            print(f'  local area {area}: version local, nothing downloaded')
+            continue
         remote_versions[area] = get_deployed_version(area)
         print(f'  remote deployed version {area}: {remote_versions[area]}')
 

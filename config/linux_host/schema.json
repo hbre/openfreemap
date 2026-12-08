@@ -72,6 +72,17 @@
         "enum": ["planet", "monaco"]
       }
     },
+    "local_areas": {
+      "type": "array",
+      "description": "Areas that use a tiles.btrfs placed by hand at versions/<area>/local/ instead of the remote version. Nothing is downloaded for them. Must also be in areas. For a local test dataset.",
+      "items": {
+        "enum": ["planet", "monaco"]
+      }
+    },
+    "download_assets": {
+      "type": "boolean",
+      "description": "Download fonts, styles, natural_earth and sprites at each sync. Default true. Set false when the assets are already in place."
+    },
     "telegram_token": {
       "type": "string",
       "description": "Telegram bot token"
