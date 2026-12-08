@@ -67,9 +67,11 @@ def _env_value(*names: str) -> str | None:
     return None
 
 
-def download_file_aria2(url: str, local_file: Path) -> None:
+def download_file_aria2(url: str, local_file: Path, *, resume: bool = False) -> None:
+    """Download url to local_file. With resume, an existing partial file is continued."""
     print(f'  downloading {url} into {local_file}')
-    local_file.unlink(missing_ok=True)
+    if not resume:
+        local_file.unlink(missing_ok=True)
 
     # aria2c does not read the proxy variables from the environment, so pass them explicitly.
     proxy_args = []
@@ -83,6 +85,7 @@ def download_file_aria2(url: str, local_file: Path) -> None:
         *proxy_args,
         '--split=8',
         '--max-connection-per-server=8',
+        *(['--continue=true'] if resume else []),
         '--file-allocation=none',
         '--min-split-size=1M',
         # Progress once a minute instead of every second, no result table, errors still shown.
