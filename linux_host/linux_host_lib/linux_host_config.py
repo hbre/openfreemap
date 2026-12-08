@@ -1,4 +1,6 @@
+import re
 from dataclasses import dataclass, field
+from datetime import datetime, time
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -6,10 +8,37 @@ from typing import Any
 from linux_host.linux_host_lib.config_loader import read_linux_host_jsonc_config
 
 
+def parse_download_window(value: str | None) -> tuple[time, time] | None:
+    """Parse "HH:MM-HH:MM" (host local time). The window may cross midnight."""
+    if value is None:
+        return None
+    message = f'download_window must look like "01:00-07:00": {value!r}'
+    if not re.fullmatch(r'\d{2}:\d{2}-\d{2}:\d{2}', value):
+        raise ValueError(message)
+    try:
+        start, end = (time.fromisoformat(part) for part in value.split('-'))
+    except ValueError as e:
+        raise ValueError(message) from e
+    if start == end:
+        raise ValueError(f'download_window start and end must differ: {value!r}')
+    return start, end
+
+
+def is_download_window_open(window: tuple[time, time] | None, now: datetime) -> bool:
+    if window is None:
+        return True
+    start, end = window
+    current = now.time()
+    if start < end:
+        return start <= current < end
+    return current >= start or current < end
+
+
 @dataclass(slots=True)
 class LinuxHostConfig:
     areas: tuple[str, ...] = field(init=False)
     auto_update: bool = field(init=False)
+    download_window: tuple[time, time] | None = field(init=False)
     backup_mode: bool = field(init=False)
 
     repo_root: Path = Path(__file__).resolve().parents[2]
@@ -57,6 +86,7 @@ class LinuxHostConfig:
 
         self.areas = tuple(jsonc_data['areas'])
         self.auto_update = jsonc_data['auto_update']
+        self.download_window = parse_download_window(jsonc_data.get('download_window'))
         self.backup_mode = jsonc_data.get('backup_mode', False)
         self.domains = jsonc_data['domains']
         self.hosts = jsonc_data['hosts']

@@ -24,6 +24,11 @@
       "type": "boolean",
       "description": "Install the once-per-minute sync cron and prefetch the newest completed tile version"
     },
+    "download_window": {
+      "type": "string",
+      "description": "Optional host-local time window, e.g. \"23:30-03:30\" (crosses midnight) or \"01:00-07:00\", in which new candidate versions and assets may start downloading. Partial downloads resume in the next window. The deployed version is always downloaded. Omit to download at any time.",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
     "backup_mode": {
       "type": "boolean",
       "description": "Point the hosted styles' planet source to /backup_planet instead of /planet (EasyPrivacy workaround). backup_{area} paths are always served."

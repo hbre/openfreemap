@@ -1,10 +1,14 @@
 import shutil
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 from linux_host.linux_host_lib.assets import download_assets
 from linux_host.linux_host_lib.btrfs import prepare_version
-from linux_host.linux_host_lib.linux_host_config import get_linux_host_config
+from linux_host.linux_host_lib.linux_host_config import (
+    get_linux_host_config,
+    is_download_window_open,
+)
 from linux_host.linux_host_lib.lock import host_lock
 from linux_host.linux_host_lib.mount import reconcile_mounts
 from linux_host.linux_host_lib.nginx_config_gen import write_nginx_config_if_changed
@@ -54,8 +58,14 @@ def full_sync() -> None:
             for area in config.areas:
                 prepare_version(area, remote_deployed[area])
 
+            window_open = is_download_window_open(
+                config.download_window, datetime.now().astimezone()
+            )
             for area, candidate in candidates.items():
                 if candidate != remote_deployed[area]:
+                    if not window_open:
+                        print(f'  outside download_window: candidate {area} {candidate} waits')
+                        continue
                     try:
                         prepare_version(area, candidate)
                     except Exception as e:
@@ -79,7 +89,10 @@ def full_sync() -> None:
             # Loaded nginx configuration must stop referencing data before removal.
             garbage_collect(retained_versions)
 
-            download_assets()
+            if window_open:
+                download_assets()
+            else:
+                print('  outside download_window: assets wait')
         except CLOUDFLARE_ERRORS as e:
             # Public endpoint reads are unreliable: no alert, the next run retries.
             print(f'cloudflare: {type(e).__name__}: {e}; retrying next minute')
