@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Container entrypoint for linux_host. A container start plays the role of a deploy:
+# Container entrypoint for the tile server (linux_host). A container start plays the role of a deploy:
 # it rebuilds disposable state and keeps downloaded images and assets. Then it runs
 # the sync every minute, which mounts the images and starts or reloads nginx.
 set -euo pipefail

@@ -1,10 +1,10 @@
-# OpenFreeMap linux_host behind your own TLS-terminating reverse proxy, or with TLS
+# OpenFreeMap tile server (linux_host) behind your own TLS-terminating reverse proxy, or with TLS
 # in the container (see the comments below). See docs/docker.md. Run from this directory, with the published image:
 #   docker compose pull && docker compose up -d
 # or with a local build:
 #   docker compose up -d --build
 services:
-  linux_host:
+  tileserver:
     build:
       context: ../..
       dockerfile: docker/tileserver/Dockerfile

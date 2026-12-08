@@ -1,6 +1,6 @@
-# linux_host in Docker
+# Tile server (linux_host) in Docker
 
-Use this to run linux_host as a container instead of deploying it to a server over SSH. The container runs the same sync as a deployed server: it downloads the tile images, mounts them, writes the nginx config and serves the tiles, TileJSON, styles, fonts and sprites with nginx.
+Use this to run the tile server (linux_host) as a container instead of deploying it to a server over SSH. The container runs the same sync as a deployed server: it downloads the tile images, mounts them, writes the nginx config and serves the tiles, TileJSON, styles, fonts and sprites with nginx.
 
 By default the container serves **plain HTTP on port 80**, and TLS ends at a reverse proxy in front of it, for example Traefik, Caddy, nginx or a corporate proxy. If you have no proxy, nginx in the container can serve TLS on port 443 itself, see [TLS in the container](#tls-in-the-container).
 
