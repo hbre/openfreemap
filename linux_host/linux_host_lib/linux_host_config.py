@@ -37,6 +37,8 @@ def is_download_window_open(window: tuple[time, time] | None, now: datetime) -> 
 @dataclass(slots=True)
 class LinuxHostConfig:
     areas: tuple[str, ...] = field(init=False)
+    local_areas: tuple[str, ...] = field(init=False)
+    download_assets: bool = field(init=False)
     auto_update: bool = field(init=False)
     download_window: tuple[time, time] | None = field(init=False)
     backup_mode: bool = field(init=False)
@@ -85,6 +87,10 @@ class LinuxHostConfig:
         jsonc_data = read_linux_host_jsonc_config(jsonc_path)
 
         self.areas = tuple(jsonc_data['areas'])
+        self.local_areas = tuple(jsonc_data.get('local_areas', []))
+        if not set(self.local_areas) <= set(self.areas):
+            raise ValueError(f'local_areas must be in areas: {self.local_areas} vs {self.areas}')
+        self.download_assets = jsonc_data.get('download_assets', True)
         self.auto_update = jsonc_data['auto_update']
         self.download_window = parse_download_window(jsonc_data.get('download_window'))
         self.backup_mode = jsonc_data.get('backup_mode', False)
