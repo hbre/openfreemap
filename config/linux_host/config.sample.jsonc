@@ -69,6 +69,20 @@
   // Use ["monaco"] for first deploys and tests (planet is a ~162 GB download).
   "areas": ["monaco"],
 
+  // Optional, for a local test dataset: areas (also listed in "areas") that serve a
+  // hand-placed image instead of the remote version. Put it at
+  //   /data/ofm/linux_host/versions/<area>/local_<date>/tiles.btrfs   (e.g. local_20261214)
+  // The last one by name is served. For new data, add a new directory; never replace
+  // an image in place. Copy to tiles.btrfs.part first and rename it with mv, so the
+  // sync never mounts a half-copied file. The sync never deletes local_* directories:
+  // remove old ones by hand. Removing the area from "areas" deletes them on the next
+  // deploy or container start. With auto_update false, a redeploy picks up new data.
+  // "local_areas": ["monaco"],
+
+  // Optional: set to false to skip the download of fonts, styles, natural_earth and
+  // sprites when they are already in place. Default true.
+  // "download_assets": true,
+
   // Optional Telegram notifications and alerts:
   // "telegram_token": "123456:ABC...",
   // "telegram_chat_id": "123456789",

@@ -15,6 +15,8 @@ from linux_host.linux_host_lib.nginx_config_gen import write_nginx_config_if_cha
 from linux_host.linux_host_lib.telegram_alerts import send_telegram
 from linux_host.linux_host_lib.utils import assert_linux, assert_sudo, start_nginx
 from linux_host.linux_host_lib.versions import (
+    LOCAL_PREFIX,
+    get_local_versions_to_mount,
     get_remote_deployed_versions,
     write_version_files,
 )
@@ -33,7 +35,13 @@ def full_sync() -> None:
         # (e.g. a prefetched candidate).
         local_versions: dict[str, set[str]] = {}
         for image in config.versions_dir.glob('*/*/tiles.btrfs'):
-            local_versions.setdefault(image.parent.parent.name, set()).add(image.parent.name)
+            area, version = image.parent.parent.name, image.parent.name
+            # Superseded local versions stay on disk, but must not be mounted again.
+            if version.startswith(LOCAL_PREFIX) and version not in get_local_versions_to_mount(
+                area
+            ):
+                continue
+            local_versions.setdefault(area, set()).add(version)
         reconcile_mounts(local_versions)
         start_nginx()
 
@@ -50,13 +58,11 @@ def full_sync() -> None:
             # prefetched one.
             candidates = get_candidates() if config.auto_update else {}
             # Keep partial downloads of the wanted versions so they resume; drop the rest.
-            _prune_tmp(
-                {(area, version) for area, version in remote_deployed.items() if version != 'local'}
-                | {(area, version) for area, version in candidates.items()}
-            )
+            _prune_tmp(set(remote_deployed.items()) | set(candidates.items()))
 
             for area in config.areas:
-                prepare_version(area, remote_deployed[area])
+                if area not in config.local_areas:
+                    prepare_version(area, remote_deployed[area])
 
             window_open = is_download_window_open(
                 config.download_window, datetime.now().astimezone()
@@ -89,10 +95,13 @@ def full_sync() -> None:
             # Loaded nginx configuration must stop referencing data before removal.
             garbage_collect(retained_versions)
 
-            if window_open:
-                download_assets()
-            else:
-                print('  outside download_window: assets wait')
+            # Both must allow it: download_assets switches assets off, download_window
+            # limits when they are downloaded.
+            if config.download_assets:
+                if window_open:
+                    download_assets()
+                else:
+                    print('  outside download_window: assets wait')
         except CLOUDFLARE_ERRORS as e:
             # Public endpoint reads are unreliable: no alert, the next run retries.
             print(f'cloudflare: {type(e).__name__}: {e}; retrying next minute')
@@ -112,7 +121,11 @@ def _prune_tmp(keep: set[tuple[str, str]]) -> None:
 
 
 def get_candidates() -> dict[str, str]:
-    versions = get_versions_by_area(list(get_linux_host_config().areas))
+    config = get_linux_host_config()
+    remote_areas = [area for area in config.areas if area not in config.local_areas]
+    if not remote_areas:
+        return {}
+    versions = get_versions_by_area(remote_areas)
     return {area: area_versions[-1] for area, area_versions in versions.items()}
 
 
@@ -125,7 +138,9 @@ def garbage_collect(retained_versions: dict[str, set[str]]) -> None:
                 if not version_dir.is_dir() or version_dir.name in keep:
                     continue
                 if _remove_mount(get_linux_host_config().mnt_dir / f'{area}-{version_dir.name}'):
-                    shutil.rmtree(version_dir)
+                    # Hand-placed images are only unmounted, they cannot be downloaded again.
+                    if not version_dir.name.startswith(LOCAL_PREFIX):
+                        shutil.rmtree(version_dir)
 
 
 def _remove_mount(mnt: Path) -> bool:
