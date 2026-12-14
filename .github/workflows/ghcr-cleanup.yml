@@ -33,7 +33,7 @@ jobs:
       # Scheduled runs always delete. Manual runs follow the dry_run input.
       DRY_RUN: ${{ github.event_name == 'schedule' && '0' || (inputs.dry_run && '1' || '0') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Delete old untagged GHCR versions
         run: .github/scripts/ghcr-cleanup.sh
