@@ -65,6 +65,8 @@ jobs:
         if: steps.merge.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          # Without this, gh picks the `upstream` remote added above as the target repo.
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           body="Automatically generated. Merges upstream \`$UPSTREAM_URL\` branch \`$UPSTREAM_BRANCH\` into \`main\`.
