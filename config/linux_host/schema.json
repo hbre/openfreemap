@@ -74,7 +74,7 @@
     },
     "local_areas": {
       "type": "array",
-      "description": "Areas that use a tiles.btrfs placed by hand at versions/<area>/local/ instead of the remote version. Nothing is downloaded for them. Must also be in areas. For a local test dataset.",
+      "description": "Areas that use a tiles.btrfs placed by hand at versions/<area>/local_<date>/ instead of the remote version. The last one by name is served. No tiles are downloaded for them. Must also be in areas. For a local test dataset.",
       "items": {
         "enum": ["planet", "monaco"]
       }
