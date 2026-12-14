@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Build a small local test dataset for the tileserver container: extract a bounding box
 # from the published planet PMTiles (only that part is downloaded), then build
-# versions/planet/local_<date>_<name>/tiles.btrfs in the tileserver's data volume.
+# versions/monaco/local_<date>_<name>/tiles.btrfs in the tileserver's data volume. It is served
+# as area monaco, so it cannot be mistaken for the world data.
 #
 # Run on the Docker host, from a checkout with config/linux_host/docker.jsonc:
 #   ./utils/make_local_area.sh [name] [west,south,east,north]
 #
-# In docker.jsonc: "areas": ["planet"], "local_areas": ["planet"]. Then:
+# In docker.jsonc: "areas": ["monaco"], "local_areas": ["monaco"]. Then:
 #   cd docker/tileserver && docker compose up -d --build
 #
 # The work image is 1 GB, so this is for small regions only.
@@ -45,4 +46,4 @@ docker run --rm -v "$input:/out" "$pmtiles_image" extract "$url" /out/area.pmtil
 # image follows main and may lack this checkout's code.
 docker compose -f "$repo/docker/tileserver/compose.yaml" run --rm --build \
   -v "$input:/input:ro" --entrypoint ./utils/make_local_area.py \
-  tileserver /input/area.pmtiles planet "$name"
+  tileserver /input/area.pmtiles monaco "$name"
