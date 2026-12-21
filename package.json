@@ -1,8 +1,8 @@
 {
   "private": true,
   "type": "module",
-  "dependencies": {
-    "@biomejs/biome": "^2.6.9",
-    "prettier": "^3.6.2"
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "prettier": "^3.10.3"
   }
 }
