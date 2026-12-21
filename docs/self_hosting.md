@@ -42,8 +42,7 @@ I recommend running things quickly first, with `"areas": ["monaco"]` and then on
 
 #### 1. DNS setup
 
-Set up a server with enough SSD space (see system requirements) and configure the DNS for the subdomain of your choice.
-For example, make an A record for "maps.example.com" -> 185.199.110.153
+Set up a server with enough SSD space (see system requirements) and configure the DNS for the subdomain of your choice. For example, make an A record for "maps.example.com" -> 185.199.110.153
 
 #### 2. Clone and prepare `config` folder
 
@@ -124,8 +123,6 @@ x-ofm-debug: latest JSON monaco
 ```
 
 `https://YOUR_DOMAIN/planet/latest` always points to the active deployed Planet TileJSON, and `/planet/latest/{z}/{x}/{y}.pbf` serves its tiles. Any non-existing version also serves the active version. `/planet/latest` and non-existing version TileJSON responses may be cached for up to 1 hour, and their tiles for up to 1 day; specific version URLs are cached long term.
-
-Every area is also served under `backup_{area}` with the same data, for example `https://YOUR_DOMAIN/backup_planet/latest`. The `backup_mode` config flag points the hosted styles there.
 
 ### Synchronization and retained versions
 
